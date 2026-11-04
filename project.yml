@@ -18,7 +18,7 @@ targets:
     info:
       path: ControlExtension/Info.plist
       properties:
-        CFBundleDisplayName: Vaqlo
+        CFBundleDisplayName: sra4
         EXAppExtensionAttributes:
           EXExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Собирает Vaqlo.app из SwiftPM-бинаря + кладёт внутрь whisper-cli: dist/Vaqlo.app
+# Собирает sra4.app из SwiftPM-бинаря + кладёт внутрь whisper-cli: dist/sra4.app
+# Видимое имя — sra4, исполняемый файл и идентификаторы — прежние, com.vaqlo.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -26,8 +27,8 @@ xcodegen --quiet
 xcodebuild -project VaqloControl.xcodeproj -target VaqloControl -configuration Release \
     SYMROOT="$(pwd)/.build/appex" CODE_SIGNING_ALLOWED=NO build -quiet
 
-APP="dist/Vaqlo.app"
-rm -rf "$APP"
+APP="dist/sra4.app"
+rm -rf "$APP" "dist/Vaqlo.app"   # старое имя: второй бандл с тем же id не оставляем
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Extensions" \
          "$APP/Contents/Library/LaunchAgents"
 cp Resources/Info.plist "$APP/Contents/Info.plist"

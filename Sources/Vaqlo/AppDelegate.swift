@@ -59,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 })
             })
             let window = NSWindow(contentViewController: hosting)
-            window.title = "Vaqlo"
+            window.title = "sra4"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -116,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             statusItem?.button?.title = ""
             statusItem?.button?.image = NSImage(
                 systemSymbolName: AppStore.shared.isRecording ? "record.circle.fill" : "record.circle",
-                accessibilityDescription: "Vaqlo"
+                accessibilityDescription: "sra4"
             )
         } else {
             statusItem?.button?.image = nil
@@ -196,13 +196,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     // MARK: - Окна
 
+    /// Главное окно узнаём по идентификатору, а не по заголовку: заголовок — это имя приложения.
+    static let mainWindowID = NSUserInterfaceItemIdentifier("main")
+
     func showMainWindow() {
         if mainWindow == nil {
             let hosting = NSHostingController(rootView: LocalizedRoot {
                 MainView().environmentObject(AppStore.shared)
             })
             let window = NSWindow(contentViewController: hosting)
-            window.title = "Vaqlo"
+            window.title = "sra4"
+            window.identifier = Self.mainWindowID
             window.setContentSize(NSSize(width: 960, height: 660))
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.isReleasedWhenClosed = false

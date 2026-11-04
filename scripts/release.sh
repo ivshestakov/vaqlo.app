@@ -1,5 +1,7 @@
 #!/bin/bash
 # Релизная сборка Vaqlo: Developer ID + hardened runtime + нотаризация + DMG.
+# Имена .app, DMG и ссылок пока прежние, Vaqlo: на них ссылаются сайт (releases/latest/download/Vaqlo.dmg)
+# и appcast. Переименуем при публичном релизе sra4. Внутри приложения имя уже sra4.
 #
 # Разовая настройка учётки нотаризации (создаёт keychain-профиль "vaqlo-notary"):
 #   xcrun notarytool store-credentials vaqlo-notary \

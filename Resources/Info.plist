@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Vaqlo</string>
+	<string>sra4</string>
 	<key>CFBundleExecutable</key>
 	<string>Vaqlo</string>
 	<key>CFBundleIconFile</key>
@@ -25,7 +25,7 @@
 		<string>it</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>Vaqlo</string>
+	<string>sra4</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -37,13 +37,13 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Vaqlo records system audio (calls, videos) to keep a local transcript. Nothing leaves your Mac.</string>
+	<string>sra4 records system audio (calls, videos) to keep a local transcript. Nothing leaves your Mac.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Vaqlo reads calendar events to label recordings with the meeting title and participants.</string>
+	<string>sra4 reads calendar events to label recordings with the meeting title and participants.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Ivan Shestakov. MIT License.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Vaqlo records your microphone to keep a local transcript of your conversations.</string>
+	<string>sra4 records your microphone to keep a local transcript of your conversations.</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>

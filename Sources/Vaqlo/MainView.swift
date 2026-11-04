@@ -85,7 +85,7 @@ struct MainView: View {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             // Только главное окно и не во время ввода текста.
-            guard event.window?.title == "Vaqlo",
+            guard event.window?.identifier == AppDelegate.mainWindowID,
                   !(event.window?.firstResponder is NSTextView) else { return event }
             switch event.keyCode {
             case 125: // ↓

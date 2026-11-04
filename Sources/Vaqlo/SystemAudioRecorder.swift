@@ -122,7 +122,7 @@ final class SystemAudioRecorder {
         // Tap на все процессы: пустой список + isExclusive = «все, кроме перечисленных».
         let description = CATapDescription(stereoMixdownOfProcesses: [])
         description.uuid = UUID()
-        description.name = "Vaqlo System Tap"
+        description.name = "sra4 System Tap"
         description.isPrivate = true
         description.muteBehavior = .unmuted
         description.isExclusive = true
@@ -147,7 +147,7 @@ final class SystemAudioRecorder {
         capture.format = format
 
         let aggregateDescription: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "Vaqlo Aggregate",
+            kAudioAggregateDeviceNameKey: "sra4 Aggregate",
             kAudioAggregateDeviceUIDKey: Self.aggregateUIDPrefix + UUID().uuidString,
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceIsStackedKey: false,

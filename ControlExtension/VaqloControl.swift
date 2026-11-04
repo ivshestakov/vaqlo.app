@@ -32,7 +32,7 @@ struct VaqloRecordControl: ControlWidget {
             }
             .tint(.red)
         }
-        .displayName("Vaqlo")
+        .displayName("sra4")
         .description("Запись микрофона и системного звука")
     }
 
@@ -46,9 +46,9 @@ struct VaqloRecordControl: ControlWidget {
             return "Идёт запись"
         }
         if state.pending > 0 {
-            return "Vaqlo · \(state.pending) ждёт транскрибации"
+            return "sra4 · \(state.pending) ждёт транскрибации"
         }
-        return "Vaqlo"
+        return "sra4"
     }
 }
 
@@ -69,7 +69,7 @@ struct RecordingStateProvider: ControlValueProvider {
 }
 
 struct ToggleRecordingIntent: SetValueIntent {
-    static let title: LocalizedStringResource = "Переключить запись Vaqlo"
+    static let title: LocalizedStringResource = "Переключить запись sra4"
 
     @Parameter(title: "Запись")
     var value: Bool

@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "sra4 записывает микрофон, чтобы вести локальный транскрипт ваших разговоров.";
+"NSAudioCaptureUsageDescription" = "sra4 записывает системный звук (звонки, видео) для локального транскрипта. Ничто не покидает ваш Mac.";
+"NSCalendarsFullAccessUsageDescription" = "sra4 читает события календаря, чтобы подписывать записи названием встречи и участниками.";
+"NSHumanReadableCopyright" = "© 2026 Ivan Shestakov. MIT License.";

@@ -1,21 +1,32 @@
 import ServiceManagement
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
+    /// Открытая вкладка запоминается между запусками.
+    @AppStorage(SettingsKeys.settingsTab) private var tab = SettingsTab.general
 
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             GeneralSettings()
                 .tabItem { Label(L("tab.general"), systemImage: "gearshape") }
+                .tag(SettingsTab.general)
             ModelsSettings()
                 .tabItem { Label(L("tab.models"), systemImage: "cpu") }
+                .tag(SettingsTab.models)
             VoicesSettings()
                 .tabItem { Label(L("tab.voices"), systemImage: "person.wave.2") }
+                .tag(SettingsTab.voices)
             StorageSettings()
                 .tabItem { Label(L("tab.storage"), systemImage: "internaldrive") }
+                .tag(SettingsTab.storage)
         }
         .frame(width: 540, height: 580)
     }
+}
+
+enum SettingsTab: String {
+    case general, models, voices, storage
 }
 
 // MARK: - Приложения-триггеры
@@ -199,6 +210,7 @@ private struct GeneralSettings: View {
     @AppStorage(SettingsKeys.idleEmoji) private var idleEmoji = "😶"
     @AppStorage(SettingsKeys.recordingEmoji) private var recordingEmoji = "🙂"
     @AppStorage(SettingsKeys.language) private var language = "auto"
+    @AppStorage(SettingsKeys.appearance) private var appearance = AppearanceMode.system
     @AppStorage(SettingsKeys.selfLabel) private var selfLabel = ""
     @AppStorage(SettingsKeys.meetingDetection) private var meetingDetection = 1
     @AppStorage(SettingsKeys.meetingAutoStop) private var meetingAutoStop = true
@@ -220,6 +232,15 @@ private struct GeneralSettings: View {
                     }
                 }
                 Text(L("set.lang.hint")).font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section(L("set.look.section")) {
+                Picker(L("set.look.label"), selection: $appearance) {
+                    ForEach(AppearanceMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .onChange(of: appearance) { AppearanceMode.apply(appearance) }
             }
 
             Section(L("set.hotkey.section")) {
@@ -368,15 +389,17 @@ private struct GeneralSettings: View {
                 }
             }
 
-            Section {
-                Toggle(L("set.login"), isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) {
-                        do {
-                            try CrashGuard.setEnabled(launchAtLogin)
-                        } catch {
-                            launchAtLogin = CrashGuard.isEnabled
+            if !BuildVariant.isDev {  // у тестовой сборки нет агента автозапуска
+                Section {
+                    Toggle(L("set.login"), isOn: $launchAtLogin)
+                        .onChange(of: launchAtLogin) {
+                            do {
+                                try CrashGuard.setEnabled(launchAtLogin)
+                            } catch {
+                                launchAtLogin = CrashGuard.isEnabled
+                            }
                         }
-                    }
+                }
             }
         }
         .formStyle(.grouped)

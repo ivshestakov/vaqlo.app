@@ -344,6 +344,8 @@ final class AppStore: ObservableObject {
     // MARK: - Синхронизация с Control Center
 
     private func syncControlCenterState() {
+        // У тестовой сборки нет своего виджета, а общий контейнер — обычного Vaqlo.
+        guard !BuildVariant.isDev else { return }
         let shared = VaqloShared.defaults
         shared?.set(isRecording, forKey: VaqloShared.isRecordingKey)
         if let start = recorder.sessionStart, isRecording {

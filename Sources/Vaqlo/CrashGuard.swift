@@ -25,7 +25,7 @@ enum CrashGuard {
 
     /// Одноразовая миграция со старого login item (до 0.1.4) на агента.
     static func migrateFromLoginItem() {
-        guard SMAppService.mainApp.status == .enabled else { return }
+        guard !BuildVariant.isDev, SMAppService.mainApp.status == .enabled else { return }
         try? SMAppService.mainApp.unregister()
         try? service.register()
         NSLog("CrashGuard: login item мигрирован на launchd-агента")
@@ -38,7 +38,8 @@ enum CrashGuard {
     /// BTM-запись устарела и спавн падает с EX_CONFIG), перерегистрируем
     /// агента; совсем не заводится — работаем без супервизии, но и без дублей.
     static func redirectThroughLaunchdIfNeeded() {
-        guard ProcessInfo.processInfo.environment["VAQLO_LAUNCHD"] == nil,
+        guard !BuildVariant.isDev,  // у тестовой сборки агента нет
+              ProcessInfo.processInfo.environment["VAQLO_LAUNCHD"] == nil,
               service.status == .enabled else { return }
         if kickstartConfirmed() { exit(0) }
         NSLog("CrashGuard: джоб агента не спавнится — перерегистрирую")
@@ -92,7 +93,7 @@ enum CrashGuard {
 
     // MARK: - Метка некорректного завершения
 
-    private static let markerKey = "runningMarker"
+    nonisolated static let markerKey = "runningMarker"
 
     /// Ставит метку «работаем» и возвращает true, если прошлый запуск
     /// не завершился штатно (краш/kill) — метку тогда никто не снял.

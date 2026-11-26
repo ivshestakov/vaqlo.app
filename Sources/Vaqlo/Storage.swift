@@ -64,6 +64,8 @@ enum SettingsKeys {
     static let detectSpeakerNames = "detectSpeakerNames" // читать имена говорящих из Slack/Zoom
     static let appPolicies = "appPolicies"             // JSON [TriggerApp]: приложение → политика записи
     static let calendarOnTimeline = "calendarOnTimeline" // показывать события календаря на шкале
+    static let settingsTab = "settingsTab"             // открытая вкладка настроек
+    static let appearance = "appearance"               // оформление окон: system | light | dark (AppearanceMode)
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -84,6 +86,7 @@ enum SettingsKeys {
             meetingAutoStop: true,
             detectSpeakerNames: false,  // функция на паузе: чтение UI Slack ненадёжно
             calendarOnTimeline: true,
+            appearance: AppearanceMode.system.rawValue,
         ])
     }
 }

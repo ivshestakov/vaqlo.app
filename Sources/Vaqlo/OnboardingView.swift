@@ -80,15 +80,17 @@ struct OnboardingView: View {
                     actionTitle: L("onb.allow")
                 ) { CalendarService.requestAccess() }
 
-                Divider()
+                if !BuildVariant.isDev {  // у тестовой сборки нет агента автозапуска
+                    Divider()
 
-                row(
-                    icon: "power",
-                    title: L("onb.login.title"),
-                    subtitle: L("onb.login.sub"),
-                    done: launchAtLogin,
-                    actionTitle: launchAtLogin ? L("onb.login.off") : L("onb.login.on")
-                ) { toggleLogin() }
+                    row(
+                        icon: "power",
+                        title: L("onb.login.title"),
+                        subtitle: L("onb.login.sub"),
+                        done: launchAtLogin,
+                        actionTitle: launchAtLogin ? L("onb.login.off") : L("onb.login.on")
+                    ) { toggleLogin() }
+                }
             }
             .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
 

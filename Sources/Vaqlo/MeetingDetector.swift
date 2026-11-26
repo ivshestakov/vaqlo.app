@@ -22,8 +22,9 @@ enum MeetingDetector {
         "com.brave.Browser": "Brave",
     ]
 
-    /// Bundle id самого Vaqlo — исключаем, мы сами открываем микрофон при записи.
-    private static let ownBundleID = "com.vaqlo.recorder"
+    /// Bundle id обеих сборок Vaqlo — исключаем, мы сами открываем микрофон при записи.
+    private static let ownBundleIDs: Set<String> = [InstancePolicy.Variant.releaseBundleID,
+                                                    InstancePolicy.Variant.devBundleID]
 
     struct ActiveMic {
         let bundleID: String
@@ -38,7 +39,7 @@ enum MeetingDetector {
     static func appsUsingMic() -> [ActiveMic] {
         var result: [ActiveMic] = []
         for processID in processObjects() {
-            guard isRunningInput(processID), let bundleID = bundleID(processID), bundleID != ownBundleID else { continue }
+            guard isRunningInput(processID), let bundleID = bundleID(processID), !ownBundleIDs.contains(bundleID) else { continue }
             result.append(ActiveMic(bundleID: bundleID))
         }
         return result
@@ -48,7 +49,8 @@ enum MeetingDetector {
     /// Нужно watchdog-у системной дорожки: тишина в tap при живом выводе = захват умер.
     static func isAnotherAppPlayingAudio() -> Bool {
         processObjects().contains { processID in
-            isRunning(processID, kAudioProcessPropertyIsRunningOutput) && bundleID(processID) != ownBundleID
+            isRunning(processID, kAudioProcessPropertyIsRunningOutput)
+                && !ownBundleIDs.contains(bundleID(processID) ?? "")
         }
     }
 

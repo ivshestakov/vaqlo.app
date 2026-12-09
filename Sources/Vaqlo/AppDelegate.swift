@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
         // sra4 — обычное приложение: значок в Dock и ⌘-Tab всегда, окна ведут себя как у всех.
         installMainMenu()
         if !UserDefaults.standard.bool(forKey: SettingsKeys.onboardingDone) {
+            CrashGuard.enableByDefaultForNewInstall()  // до онбординга: его шаг покажет «включено»
             showOnboarding()
         } else if !launchedAsLoginItem {
             showMainWindow()  // при входе в систему окно не открываем — только значок в Dock и строке меню

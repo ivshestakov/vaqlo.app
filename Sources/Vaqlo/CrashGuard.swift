@@ -23,6 +23,27 @@ enum CrashGuard {
         }
     }
 
+    private static let defaultAppliedKey = "launchAtLoginDefaultApplied"
+
+    /// Новая установка (онбординг не пройден): автозапуск включён по умолчанию —
+    /// рекордер должен быть готов после перезагрузки. Выключить можно тут же, на шаге
+    /// онбординга, или в настройках. Один раз: выключенный пользователем не включаем снова.
+    /// Обновившихся (онбординг уже пройден) не трогаем.
+    static func enableByDefaultForNewInstall() {
+        let defaults = UserDefaults.standard
+        guard !BuildVariant.isDev,
+              !defaults.bool(forKey: SettingsKeys.onboardingDone),
+              !defaults.bool(forKey: defaultAppliedKey) else { return }
+        defaults.set(true, forKey: defaultAppliedKey)
+        guard !isEnabled else { return }
+        do {
+            try setEnabled(true)
+            NSLog("CrashGuard: автозапуск включён по умолчанию для новой установки")
+        } catch {
+            NSLog("CrashGuard: не удалось включить автозапуск по умолчанию: \(error)")
+        }
+    }
+
     /// Одноразовая миграция со старого login item (до 0.1.4) на агента.
     static func migrateFromLoginItem() {
         guard !BuildVariant.isDev, SMAppService.mainApp.status == .enabled else { return }

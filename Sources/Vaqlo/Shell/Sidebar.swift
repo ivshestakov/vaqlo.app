@@ -43,7 +43,7 @@ struct Sidebar: View {
                 VStack(alignment: .leading, spacing: 2) {
                     item(.today, title: L("side.today"), systemImage: "sun.max")
                     header(L("side.meetings"))
-                    item(.recordings, title: L("nav.recordings"), systemImage: "waveform")
+                    item(.calendar, title: L("nav.calendar"), systemImage: "calendar")
                 }
                 .padding(.horizontal, 4)
             }

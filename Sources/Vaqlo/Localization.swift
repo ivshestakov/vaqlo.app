@@ -241,6 +241,8 @@ enum Strings {
         // — Главное окно —
         "mode.day": t("День", "Day", "Jour", "Día", "Dia", "Tag", "Giorno"),
         "mode.week": t("Тиждень", "Week", "Semaine", "Semana", "Semana", "Woche", "Settimana"),
+        "mode.month": t("Місяць", "Month", "Mois", "Mes", "Mês", "Monat", "Mese"),
+        "mode.year": t("Рік", "Year", "Année", "Año", "Ano", "Jahr", "Anno"),
         "top.record": t("Запис", "Record", "Enregistrer", "Grabar", "Gravar", "Aufnehmen", "Registra"),
         "top.stop": t("Стоп", "Stop", "Arrêter", "Detener", "Parar", "Stopp", "Ferma"),
         "top.transcribeAll": t("Транскрибувати все", "Transcribe all", "Tout transcrire", "Transcribir todo", "Transcrever tudo", "Alles transkribieren", "Trascrivi tutto"),

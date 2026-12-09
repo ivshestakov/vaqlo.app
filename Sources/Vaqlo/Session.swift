@@ -17,6 +17,8 @@ struct Session: Identifiable, Equatable {
     /// Встреча из календаря (из session.json) — для подписи блока и подсветки события на шкале.
     var meetingTitle: String?
     var meetingEventID: String?
+    /// Приложение звонка на экране во время записи (Slack, Zoom…) — подпись записи без встречи.
+    var source: SourceApp? = nil
 
     var duration: TimeInterval { (end ?? Date()).timeIntervalSince(start) }
 
@@ -208,6 +210,7 @@ final class SessionLibrary: ObservableObject {
 
                 var end: Date?
                 var meeting: MeetingInfo?
+                var source: SourceApp?
                 if let data = try? Data(contentsOf: dir.appendingPathComponent("session.json")) {
                     let decoder = JSONDecoder()
                     decoder.dateDecodingStrategy = .iso8601
@@ -216,6 +219,7 @@ final class SessionLibrary: ObservableObject {
                         end = metadata.end
                             ?? (metadata.micChunks + metadata.systemChunks).map(\.end).max()
                         meeting = metadata.meeting
+                        source = SourceAppPicker.pick(metadata.frontmostApps.map { ($0.bundleID, $0.name) })
                     }
                 }
 
@@ -232,7 +236,8 @@ final class SessionLibrary: ObservableObject {
                 }
                 result.append(Session(
                     id: id, directory: dir, start: start, end: end, state: state,
-                    meetingTitle: meeting?.displayTitle, meetingEventID: meeting?.eventID
+                    meetingTitle: meeting?.displayTitle, meetingEventID: meeting?.eventID,
+                    source: source
                 ))
             }
         }

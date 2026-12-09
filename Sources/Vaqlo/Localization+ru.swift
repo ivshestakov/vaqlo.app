@@ -20,6 +20,8 @@ extension Strings {
         // — Главное окно —
         "mode.day": "День",
         "mode.week": "Неделя",
+        "mode.month": "Месяц",
+        "mode.year": "Год",
         "top.record": "Запись",
         "top.stop": "Стоп",
         "top.transcribeAll": "Транскрибировать всё",

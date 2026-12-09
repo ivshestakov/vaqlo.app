@@ -21,12 +21,18 @@ let package = Package(
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             path: ".",
-            exclude: ["dist", "vendor", "scripts", "Resources", "VaqloControl.xcodeproj",
+            exclude: ["dist", "vendor", "scripts", "Resources", "Tests", "VaqloControl.xcodeproj",
                       "project.yml", "ControlExtension/VaqloControl.swift",
                       "ControlExtension/Info.plist", "ControlExtension/VaqloControl.entitlements",
                       "Sources/ObjCExceptionCatcher"],
             sources: ["Sources/Vaqlo", "ControlExtension/VaqloShared.swift"],
             swiftSettings: [.swiftLanguageMode(.v5)]
-        )
+        ),
+        .testTarget(
+            name: "VaqloTests",
+            dependencies: ["Vaqlo"],
+            path: "Tests/VaqloTests",
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
     ]
 )

@@ -11,7 +11,7 @@ enum ShellLiveData {
     static func sidebar(store: AppStore) -> SidebarStatus {
         var badges: [ShellSection: Int] = [:]
         let pending = store.library.pending.count
-        if pending > 0 { badges[.recordings] = pending }
+        if pending > 0 { badges[.calendar] = pending }
         return SidebarStatus(
             badges: badges,
             modelLine: modelLine(store: store),

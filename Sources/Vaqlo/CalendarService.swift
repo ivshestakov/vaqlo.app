@@ -286,7 +286,22 @@ final class CalendarFeed: ObservableObject {
 
     func invalidate() {
         cache = [:]
+        countCache = [:]
         revision += 1
+    }
+
+    private var countCache: [DateInterval: [Date: Int]] = [:]
+
+    /// Сколько встреч начинается в каждом дне отрезка — одним запросом (вид «Год»).
+    func meetingCounts(in interval: DateInterval) -> [Date: Int] {
+        if let cached = countCache[interval] { return cached }
+        let cal = Calendar.current
+        var counts: [Date: Int] = [:]
+        for event in CalendarService.fetch(from: interval.start, to: interval.end) {
+            counts[cal.startOfDay(for: max(event.startDate, interval.start)), default: 0] += 1
+        }
+        countCache[interval] = counts
+        return counts
     }
 
     func events(on day: Date) -> [CalendarEvent] {

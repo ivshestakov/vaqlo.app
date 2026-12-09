@@ -13,18 +13,6 @@ struct MainView: View {
     @State private var todayMeetings: [TodayMeeting] = []
     @State private var drawerCache: [DrawerItem: DrawerData] = [:]
 
-    enum TimelineMode: String, CaseIterable {
-        case day = "День"
-        case week = "Неделя"
-
-        var title: String {
-            switch self {
-            case .day: L("mode.day")
-            case .week: L("mode.week")
-            }
-        }
-    }
-
     var body: some View {
         ShellLayout(isDrawerOpen: model.drawerTop != nil, isSheetOpen: showTrash, onCloseDrawer: model.closeDrawer) {
             Sidebar(status: ShellLiveData.sidebar(store: store),
@@ -60,6 +48,20 @@ struct MainView: View {
             if model.drawer.isEmpty { drawerCache = [:] }  // закрыли — в следующий раз читаем заново
         }
         .task(id: drawerReloadKey) { await loadDrawerTop() }
+        // Календарь при каждом показе окна — на сегодня, кроме короткой отлучки после листания.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            if Self.isMainWindow(note) { model.windowBecameKey() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { note in
+            if Self.isMainWindow(note) { model.windowResignedKey() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
+            if Self.isMainWindow(note) { model.windowClosed() }
+        }
+    }
+
+    private static func isMainWindow(_ note: Notification) -> Bool {
+        (note.object as? NSWindow)?.identifier == AppDelegate.mainWindowID
     }
 
     // MARK: - Панель инструментов
@@ -71,8 +73,8 @@ struct MainView: View {
             ShellToolbar(title: L("side.today"), subtitle: ShellLiveData.todaySubtitle(Date())) {
                 recordButton
             }
-        case .recordings:
-            ShellToolbar(title: L("nav.recordings"),
+        case .calendar:
+            ShellToolbar(title: L("nav.calendar"),
                          subtitle: ShellLiveData.recordingsSubtitle(total: library.sessions.count,
                                                                     pending: library.pending.count)) {
                 if transcriber.isWorking {
@@ -114,8 +116,8 @@ struct MainView: View {
                               onProcessAll: { transcriber.transcribeAllPending() })
                 }
             }
-        case .recordings:
-            RecordingsSection(model: model)
+        case .calendar:
+            CalendarSection(model: model)
         }
     }
 
@@ -182,39 +184,43 @@ struct MainView: View {
     }
 }
 
-/// Раздел «Записи» — прежний экран целиком: шкала или результаты поиска слева, карточка справа.
-/// Поиск — в панели инструментов, ↑ / ↓ — по записям дня или недели.
-private struct RecordingsSection: View {
+/// Раздел «Календарь»: сетка дня, недели, месяца или года на всю ширину; по клику на встречу
+/// или запись справа открывается панель подробностей. Поиск по транскриптам — в панели
+/// инструментов, результаты — на месте сетки. ← / → — листать, ↑ / ↓ — по записям отрезка, Esc — закрыть панель.
+private struct CalendarSection: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject var model: ShellModel
     @ObservedObject private var library = AppStore.shared.library
+    @ObservedObject private var feed = CalendarFeed.shared
+    @AppStorage(SettingsKeys.calendarOnTimeline) private var showCalendar = true
     @State private var keyMonitor: Any?
 
-    var body: some View {
-        HSplitView {
-            Group {
-                if model.recordingsQuery.trimmingCharacters(in: .whitespaces).count >= 2 {
-                    SearchResultsPane(query: model.recordingsQuery, selectedSessionID: $model.selectedRecordingID)
-                } else {
-                    TimelinePane(mode: $model.timelineMode, anchorDate: $model.timelineAnchor,
-                                 selectedSessionID: $model.selectedRecordingID)
-                }
-            }
-            .frame(minWidth: 420, idealWidth: 540)
+    private var isSearching: Bool { model.recordingsQuery.trimmingCharacters(in: .whitespaces).count >= 2 }
 
+    var body: some View {
+        HStack(spacing: 0) {
             Group {
-                if let id = model.selectedRecordingID,
-                   let session = library.sessions.first(where: { $0.id == id }) {
-                    SessionDetailView(session: session, onDeleted: { model.selectedRecordingID = nil })
+                if isSearching {
+                    SearchResultsPane(query: model.recordingsQuery, selectedSessionID: selectedRecordingID)
                 } else {
-                    ContentUnavailableView(
-                        L("select.title"),
-                        systemImage: "waveform",
-                        description: Text(L("select.desc"))
-                    )
+                    TimelineView(.everyMinute) { context in
+                        CalendarCanvas(mode: $model.calendarMode, anchor: model.calendarAnchor,
+                                       data: data(now: context.date), now: context.date,
+                                       selection: $model.calendarSelection,
+                                       onNavigate: { model.navigate(to: $0, mode: $1) })
+                    }
                 }
             }
-            .frame(minWidth: 340, maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if let selection = model.calendarSelection {
+                Palette.line.frame(width: 1)
+                CalendarInspector(selection: selection,
+                                  onSelect: { model.calendarSelection = $0 },
+                                  onClose: { model.calendarSelection = nil })
+                    .frame(width: 440)
+                    .transition(.move(edge: .trailing))
+            }
         }
         .background(Palette.paper)
         .overlay(alignment: .top) { Palette.line.frame(height: 1) }
@@ -225,18 +231,48 @@ private struct RecordingsSection: View {
         }
     }
 
+    private var selectedRecordingID: Binding<String?> {
+        Binding(
+            get: {
+                if case .recording(let id) = model.calendarSelection { return id }
+                return nil
+            },
+            set: { model.calendarSelection = $0.map(CalendarSelection.recording) }
+        )
+    }
+
+    private func data(now: Date) -> CalendarData {
+        let feed = self.feed
+        let show = showCalendar
+        _ = feed.revision  // перерисовка, когда календарь поменялся
+        return CalendarData(
+            events: { show ? feed.events(on: $0) : [] },
+            meetingCounts: { show ? feed.meetingCounts(in: $0) : [:] },
+            recordings: library.sessions.map { CalendarRecording($0, now: now) })
+    }
+
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [model] event in
             // Только главное окно, без дровера и не во время ввода текста.
             guard event.window?.identifier == AppDelegate.mainWindowID, model.drawerTop == nil,
-                  !(event.window?.firstResponder is NSTextView) else { return event }
+                  !(event.window?.firstResponder is NSTextView),
+                  event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return event }
             switch event.keyCode {
+            case 123: // ←
+                model.navigate(to: CalendarNav.shift(model.calendarAnchor, mode: model.calendarMode, by: -1))
+                return nil
+            case 124: // →
+                model.navigate(to: CalendarNav.shift(model.calendarAnchor, mode: model.calendarMode, by: 1))
+                return nil
             case 125: // ↓
                 moveSelection(1)
                 return nil
             case 126: // ↑
                 moveSelection(-1)
+                return nil
+            case 53 where model.calendarSelection != nil: // Esc
+                model.calendarSelection = nil
                 return nil
             default:
                 return event
@@ -244,26 +280,100 @@ private struct RecordingsSection: View {
         }
     }
 
+    /// ↑ / ↓ — по записям видимого отрезка (день, неделя, месяц, год).
     private func moveSelection(_ delta: Int) {
-        let cal = Calendar.current
-        let visible: [Session]
-        if model.timelineMode == .day {
-            visible = store.library.sessions(onDay: model.timelineAnchor).sorted { $0.start < $1.start }
-        } else {
-            guard let week = cal.dateInterval(of: .weekOfYear, for: model.timelineAnchor) else { return }
-            visible = store.library.sessions
-                .filter { week.contains($0.start) }
-                .sorted { $0.start < $1.start }
-        }
+        let interval = CalendarNav.interval(for: model.calendarAnchor, mode: model.calendarMode)
+        let visible = library.sessions.filter { interval.contains($0.start) }.sorted { $0.start < $1.start }
         guard !visible.isEmpty else { return }
-        guard let currentID = model.selectedRecordingID,
-              let index = visible.firstIndex(where: { $0.id == currentID }) else {
-            model.selectedRecordingID = (delta > 0 ? visible.first : visible.last)?.id
+        let currentID: String? = switch model.calendarSelection {
+        case .recording(let id): id
+        case .meeting(let id): visible.first { $0.meetingEventID == id }?.id
+        case nil: nil
+        }
+        guard let currentID, let index = visible.firstIndex(where: { $0.id == currentID }) else {
+            model.calendarSelection = (delta > 0 ? visible.first : visible.last).map { .recording($0.id) }
             return
         }
         let next = index + delta
         if visible.indices.contains(next) {
-            model.selectedRecordingID = visible[next].id
+            model.calendarSelection = .recording(visible[next].id)
+        }
+    }
+}
+
+/// Панель подробностей справа. Запись (или встреча с записью) — карточка записи целиком:
+/// встреча, участники, плеер, итоги, транскрипт. Встреча без записи — встреча, как в дровере.
+private struct CalendarInspector: View {
+    let selection: CalendarSelection
+    let onSelect: (CalendarSelection) -> Void
+    let onClose: () -> Void
+    @ObservedObject private var library = AppStore.shared.library
+    @State private var eventData: DrawerData?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: Space.s8) {
+                if siblings.count > 1 { recordingPicker }
+                Spacer()
+                IconButton(L("cal.close"), systemImage: "xmark", action: onClose)
+            }
+            .padding(.horizontal, Space.s12)
+            .padding(.vertical, Space.s6)
+            content
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Palette.panel)
+    }
+
+    /// Какую запись показать: выбранную или самую свежую запись выбранной встречи.
+    private var shownSession: Session? {
+        switch selection {
+        case .meeting(let id):
+            library.sessions.filter { $0.meetingEventID == id }.max { $0.start < $1.start }
+        case .recording(let id):
+            library.sessions.first { $0.id == id }
+        }
+    }
+
+    /// Все записи той же встречи (по времени) — для переключателя.
+    private var siblings: [Session] {
+        guard let eventID = shownSession?.meetingEventID else { return [] }
+        return library.sessions.filter { $0.meetingEventID == eventID }.sorted { $0.start < $1.start }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let session = shownSession {
+            SessionDetailView(session: session, onDeleted: onClose)
+                .id(session.id)
+        } else if case .meeting(let id) = selection {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.s14) {
+                    DrawerBody(data: eventData,
+                               onPush: { item in
+                                   if case .recording(let recID) = item { onSelect(.recording(recID)) }
+                               },
+                               onJoin: { NSWorkspace.shared.open($0) })
+                }
+                .padding(Space.s20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .task(id: id) {
+                eventData = nil
+                eventData = await DrawerData.load(.event(id), sessions: library.sessions)
+            }
+        } else {
+            ContentUnavailableView(L("cal.empty.title"), systemImage: "calendar")
+        }
+    }
+
+    /// Несколько записей одной встречи: переключатель по времени начала.
+    private var recordingPicker: some View {
+        HStack(spacing: Space.s4) {
+            ForEach(siblings) { session in
+                Button(CalendarFormat.time(session.start)) { onSelect(.recording(session.id)) }
+                    .buttonStyle(LabelButtonStyle(session.id == shownSession?.id ? .primary : .ghost))
+            }
         }
     }
 }

@@ -31,6 +31,7 @@ enum ShellPreview {
             try png.write(to: url)
             print(url.path)
         }
+        try CalendarPreview.render(to: folder, language: language)
     }
 }
 
@@ -40,7 +41,7 @@ private struct ShellPreviewWindow: View {
     var body: some View {
         ShellLayout(isDrawerOpen: drawerOpen, onCloseDrawer: {}) {
             Sidebar(status: SidebarStatus(
-                        badges: [.recordings: 1],
+                        badges: [.calendar: 1],
                         modelLine: drawerOpen ? StatusLine(tone: .busy, text: L("side.model.summary"), pulse: true)
                                               : StatusLine(tone: .ok, text: L("side.model.free")),
                         accountName: "Alex Morgan",

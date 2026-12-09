@@ -1,7 +1,8 @@
 #!/bin/bash
-# Релизная сборка Vaqlo: Developer ID + hardened runtime + нотаризация + DMG.
-# Имена .app, DMG и ссылок пока прежние, Vaqlo: на них ссылаются сайт (releases/latest/download/Vaqlo.dmg)
-# и appcast. Переименуем при публичном релизе sra4. Внутри приложения имя уже sra4.
+# Релизная сборка sra4: Developer ID + hardened runtime + нотаризация + DMG.
+# С 0.1.12 бандл — sra4.app (старые установки Vaqlo.app переименовываются сами, см. BundleRename.swift).
+# Имена DMG прежние, Vaqlo-<ver>.dmg и Vaqlo.dmg: на них ссылаются сайт
+# (releases/latest/download/Vaqlo.dmg), appcast и Homebrew.
 #
 # Разовая настройка учётки нотаризации (создаёт keychain-профиль "vaqlo-notary"):
 #   xcrun notarytool store-credentials vaqlo-notary \
@@ -18,7 +19,7 @@ DEV_ID="${DEV_ID:-Developer ID Application: Ivan Shestakov (975ZZPJQNB)}"
 TEAM_ID="${TEAM_ID:-975ZZPJQNB}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-vaqlo-notary}"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
-APP="dist/Vaqlo.app"
+APP="dist/sra4.app"
 DMG="dist/Vaqlo-${VERSION}.dmg"
 
 VENDOR_DIR="$([ -d vendor ] && echo vendor || echo ../vendor)"
@@ -36,7 +37,7 @@ xcodebuild -project VaqloControl.xcodeproj -target VaqloControl -configuration R
     SYMROOT="$(pwd)/.build/appex" CODE_SIGNING_ALLOWED=NO build -quiet
 
 echo "▸ Сборка бандла"
-rm -rf "$APP"
+rm -rf "$APP" "dist/Vaqlo.app"   # до 0.1.12 бандл назывался Vaqlo.app
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Extensions" \
          "$APP/Contents/Library/LaunchAgents"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
@@ -94,7 +95,7 @@ codesign --verify --deep --strict --verbose=2 "$APP"
 
 if [[ "${SKIP_NOTARIZE:-0}" != "1" ]]; then
     echo "▸ Нотаризация приложения"
-    ZIP="dist/Vaqlo.zip"
+    ZIP="dist/sra4.zip"
     ditto -c -k --keepParent "$APP" "$ZIP"
     xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
     xcrun stapler staple "$APP"
@@ -128,7 +129,7 @@ echo
 echo "════════ appcast item (вставить в panic-kit-site/vaqlo/appcast.xml) ════════"
 cat <<ITEM
     <item>
-      <title>Vaqlo $VERSION</title>
+      <title>sra4 $VERSION</title>
       <pubDate>$(date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
       <sparkle:version>$BUILD</sparkle:version>
       <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>

@@ -31,7 +31,9 @@ if BuildVariant.isDev, let flag = CommandLine.arguments.firstIndex(of: "--render
 // регистрация агента (RunAtLoad) поднимет вторую копию рядом с текущей.
 // Затем: если агент включён, а нас запустили мимо launchd — перезапуститься
 // через него (иначе KeepAlive не следит за процессом).
+// Самое первое: старая установка Vaqlo.app переименовывает себя в sra4.app и перезапускается.
 MainActor.assumeIsolated {
+    BundleRename.renameIfNeeded()
     BuildVariant.seedDefaultsFromReleaseIfNeeded()
     SingleInstance.enforceAtLaunch()
     CrashGuard.migrateFromLoginItem()

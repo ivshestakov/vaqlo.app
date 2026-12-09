@@ -1,11 +1,11 @@
 #!/bin/bash
 # Собирает красивый DMG: фон со стрелкой, крупные иконки, app слева + Applications справа.
-# Использует dist/Vaqlo.app (уже подписанный) и Resources/dmg_background.png.
+# Использует dist/sra4.app (уже подписанный) и Resources/dmg_background.png.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP="dist/Vaqlo.app"
-VOL="Vaqlo"
+APP="dist/sra4.app"
+VOL="sra4"
 VER="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
 DMG="dist/Vaqlo-${VER}.dmg"
 
@@ -13,7 +13,7 @@ DMG="dist/Vaqlo-${VER}.dmg"
 [[ -f "Resources/dmg_background.png" ]] || { echo "Нет фона — запустите scripts/dmg_background.swift"; exit 1; }
 
 STAGE="$(mktemp -d)"
-cp -R "$APP" "$STAGE/Vaqlo.app"
+cp -R "$APP" "$STAGE/sra4.app"
 ln -s /Applications "$STAGE/Applications"
 mkdir "$STAGE/.background"
 cp Resources/dmg_background.png "$STAGE/.background/background.png"
@@ -38,7 +38,7 @@ tell application "Finder"
     set arrangement of vo to not arranged
     set icon size of vo to 112
     set background picture of vo to file ".background:background.png"
-    set position of item "Vaqlo.app" of container window to {165, 205}
+    set position of item "sra4.app" of container window to {165, 205}
     set position of item "Applications" of container window to {495, 205}
     update without registering applications
     delay 1

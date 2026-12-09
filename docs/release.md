@@ -32,7 +32,11 @@ SKIP_NOTARIZE=1 scripts/release.sh # быстрая локальная пров�
 ```
 
 Результат: `recorder/dist/Vaqlo-<версия>.dmg` — подписан, нотаризован, застейплен.
-Проверка: `spctl -a -vvv recorder/dist/Vaqlo.app` должно дать `accepted / Notarized Developer ID`.
+Проверка: `spctl -a -vvv recorder/dist/sra4.app` должно дать `accepted / Notarized Developer ID`.
+
+С 0.1.12 бандл называется `sra4.app` (в DMG тоже), а файлы DMG — по-прежнему `Vaqlo-<ver>.dmg` и `Vaqlo.dmg`:
+на них ссылаются сайт, appcast и Homebrew. Старые установки `Vaqlo.app` при первом обычном запуске
+переименовывают себя в `sra4.app` (`Sources/Vaqlo/BundleRename.swift`).
 
 Версия берётся из `CFBundleShortVersionString` в `Resources/Info.plist` — поднимайте её перед релизом
 (и `CFBundleVersion` — это `sparkle:version`, должен расти).
@@ -63,8 +67,9 @@ SKIP_NOTARIZE=1 scripts/release.sh # быстрая локальная пров�
 ## Иконка
 
 Готова: `Resources/AppIcon.icns` (вшита в бандл, прописана в Info.plist). Рисуется кодом —
-`scripts/makeicon.sh` пересобирает её из `scripts/makeicon.swift` (микрофон + звуковые волны на
-фиолетовом сквикле). Меняете дизайн в `makeicon.swift` → запускаете `scripts/makeicon.sh`.
+`scripts/makeicon.sh` пересобирает её из `scripts/makeicon.swift` (пиксельная надпись sra4,
+точка записи и волна на тёмном оливковом сквиркле, цвета из дизайн-системы). Меняете дизайн
+в `makeicon.swift` → запускаете `scripts/makeicon.sh`.
 
 ## Что ещё стоит сделать перед публичным релизом
 

@@ -184,6 +184,7 @@ struct TimeGrid: View {
     let onOpenDay: (Date) -> Void
 
     @Environment(\.isSnapshot) private var isSnapshot
+    @State private var scroll = ScrollPosition()
     private let labelWidth: CGFloat = 52
     private var calendar: Calendar { .current }
     private var isWeek: Bool { days.count > 1 }
@@ -211,15 +212,16 @@ struct TimeGrid: View {
                         }
                         .clipped()
                 } else {
-                    ScrollViewReader { proxy in
-                        ScrollView(.vertical) {
-                            grid(columns, hourHeight: hourHeight)
-                                .overlay(alignment: .top) { scrollMarks(hourHeight) }
-                                .padding(.bottom, Space.s8)
-                        }
-                        .onAppear { proxy.scrollTo("h\(hours.lowerBound)", anchor: .top) }
-                        .onChange(of: days) { proxy.scrollTo("h\(hours.lowerBound)", anchor: .top) }
+                    let target = max(hourHeight * CGFloat(hours.lowerBound) - Self.labelRoom, 0)
+                    ScrollView(.vertical) {
+                        grid(columns, hourHeight: hourHeight)
+                            .padding(.bottom, Space.s8)
                     }
+                    .scrollPosition($scroll)
+                    // Новый отрезок или другой размер окна — к первому видимому часу.
+                    .onAppear { scroll.scrollTo(y: target) }
+                    .onChange(of: days) { scroll.scrollTo(y: target) }
+                    .onChange(of: target) { scroll.scrollTo(y: target) }
                 }
             }
         }
@@ -227,17 +229,6 @@ struct TimeGrid: View {
 
     /// Сколько места над первой видимой линией часа — под её подпись.
     static let labelRoom: CGFloat = 10
-
-    /// Невидимые якоря прокрутки: чуть выше линии каждого часа.
-    private func scrollMarks(_ hourHeight: CGFloat) -> some View {
-        ZStack(alignment: .top) {
-            ForEach(0..<24, id: \.self) { hour in
-                Color.clear.frame(height: 1).id("h\(hour)")
-                    .padding(.top, max(hourHeight * CGFloat(hour) - Self.labelRoom, 0))
-            }
-        }
-        .allowsHitTesting(false)
-    }
 
     private func grid(_ columns: [DayColumnData], hourHeight: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
@@ -344,12 +335,14 @@ struct DayCanvas: View {
             ForEach(layout.meetings) { placed in
                 let area = width - (placed.leavesRail ? rail + 3 : 0)
                 let columnWidth = area / CGFloat(placed.columns)
-                MeetingBlock(event: placed.event, isRecorded: recordedEvents.contains(placed.event.id),
-                             isSelected: isSelected(meeting: placed.event.id), compact: compact,
-                             height: height(placed.event.start, placed.event.end, minimum: 18))
-                    .frame(width: max(columnWidth - 2, 4), height: height(placed.event.start, placed.event.end, minimum: 18))
-                    .offset(x: 2 + columnWidth * CGFloat(placed.column), y: y(placed.event.start))
-                    .onTapGesture { selection = .meeting(placed.event.id) }
+                Button { selection = .meeting(placed.event.id) } label: {
+                    MeetingBlock(event: placed.event, isRecorded: recordedEvents.contains(placed.event.id),
+                                 isSelected: isSelected(meeting: placed.event.id), compact: compact,
+                                 height: height(placed.event.start, placed.event.end, minimum: 18))
+                }
+                .buttonStyle(.plain)
+                .frame(width: max(columnWidth - 2, 4), height: height(placed.event.start, placed.event.end, minimum: 18))
+                .offset(x: 2 + columnWidth * CGFloat(placed.column), y: y(placed.event.start))
             }
             ForEach(layout.recordings) { placed in
                 let rec = placed.recording
@@ -357,17 +350,22 @@ struct DayCanvas: View {
                 switch placed.kind {
                 case .rail:
                     let columnWidth = rail / CGFloat(placed.columns)
-                    RecordingRail(recording: rec, color: rec.meetingEventID.flatMap { eventsByID[$0] }.map { Color(nsColor: $0.color) },
-                                  isSelected: isSelected(recording: rec), compact: compact, height: h)
-                        .frame(width: max(columnWidth - 1, 3), height: h)
-                        .offset(x: 2 + width - rail + columnWidth * CGFloat(placed.column), y: y(rec.start))
-                        .onTapGesture { selection = .recording(rec.id) }
+                    Button { selection = .recording(rec.id) } label: {
+                        RecordingRail(recording: rec,
+                                      color: rec.meetingEventID.flatMap { eventsByID[$0] }.map { Color(nsColor: $0.color) },
+                                      isSelected: isSelected(recording: rec), compact: compact, height: h)
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: max(columnWidth - 1, 3), height: h)
+                    .offset(x: 2 + width - rail + columnWidth * CGFloat(placed.column), y: y(rec.start))
                 case .block:
                     let columnWidth = width / CGFloat(placed.columns)
-                    RecordingBlock(recording: rec, isSelected: isSelected(recording: rec), compact: compact, height: h)
-                        .frame(width: max(columnWidth - 2, 4), height: h)
-                        .offset(x: 2 + columnWidth * CGFloat(placed.column), y: y(rec.start))
-                        .onTapGesture { selection = .recording(rec.id) }
+                    Button { selection = .recording(rec.id) } label: {
+                        RecordingBlock(recording: rec, isSelected: isSelected(recording: rec), compact: compact, height: h)
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: max(columnWidth - 2, 4), height: h)
+                    .offset(x: 2 + columnWidth * CGFloat(placed.column), y: y(rec.start))
                 }
             }
         }
@@ -435,7 +433,6 @@ struct MeetingBlock: View {
         .contentShape(Rectangle())
         .help(help)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
     }
 
     private var help: String {
@@ -488,7 +485,6 @@ struct RecordingRail: View {
         .help(RecordingHelp.text(recording))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(RecordingHelp.text(recording))
-        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -529,7 +525,6 @@ struct RecordingBlock: View {
         .help(RecordingHelp.text(recording))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(RecordingHelp.text(recording))
-        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -659,11 +654,16 @@ struct MonthCell: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack {
                 Spacer()
-                Text(day.formatted(.dateTime.day().locale(CalendarFormat.locale)))
-                    .typeStyle(CalendarType.blockTitle)
-                    .foregroundStyle(isToday ? Palette.rustInk : (inMonth ? Palette.ink : Palette.ink3))
-                    .frame(minWidth: 22, minHeight: 22)
-                    .background(isToday ? Palette.rec : .clear, in: Circle())
+                Button(action: onOpenDay) {
+                    Text(day.formatted(.dateTime.day().locale(CalendarFormat.locale)))
+                        .typeStyle(CalendarType.blockTitle)
+                        .foregroundStyle(isToday ? Palette.rustInk : (inMonth ? Palette.ink : Palette.ink3))
+                        .frame(minWidth: 22, minHeight: 22)
+                        .background(isToday ? Palette.rec : .clear, in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(L("cal.openDay"))
             }
             ForEach(items.prefix(shown)) { item in
                 row(item)
@@ -695,6 +695,7 @@ struct MonthCell: View {
         switch item {
         case .meeting(let event, let recorded):
             let selected = selection == .meeting(event.id)
+            Button { selection = .meeting(event.id) } label: {
             HStack(spacing: Space.s4) {
                 Circle().fill(Color(nsColor: event.color)).frame(width: 6, height: 6)
                 Text(event.title.isEmpty ? L("meeting.untitled") : event.title)
@@ -708,10 +709,12 @@ struct MonthCell: View {
             .background(selected ? Color(nsColor: event.color).opacity(0.3) : .clear,
                         in: RoundedRectangle(cornerRadius: 4, style: .continuous))
             .contentShape(Rectangle())
-            .onTapGesture { selection = .meeting(event.id) }
+            }
+            .buttonStyle(.plain)
             .help(CalendarFormat.span(event.start, event.end) + " · " + event.title)
         case .recording(let rec):
             let selected = selection == .recording(rec.id)
+            Button { selection = .recording(rec.id) } label: {
             HStack(spacing: Space.s4) {
                 SourceIcon(source: rec.source, state: rec.state).frame(width: 11, height: 11)
                 Text(rec.meetingTitle ?? rec.source?.name ?? L("cal.recording"))
@@ -725,7 +728,8 @@ struct MonthCell: View {
             .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous)
                 .strokeBorder(Palette.line, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
             .contentShape(Rectangle())
-            .onTapGesture { selection = .recording(rec.id) }
+            }
+            .buttonStyle(.plain)
             .help(RecordingHelp.text(rec))
         }
     }

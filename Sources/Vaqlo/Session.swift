@@ -20,7 +20,13 @@ struct Session: Identifiable, Equatable {
     /// Приложение звонка на экране во время записи (Slack, Zoom…) — подпись записи без встречи.
     var source: SourceApp? = nil
 
-    var duration: TimeInterval { (end ?? Date()).timeIntervalSince(start) }
+    var duration: TimeInterval { effectiveEnd().timeIntervalSince(start) }
+
+    /// Конец для длительности и календаря. «Сейчас» — только у идущей записи: прерванная
+    /// без известного конца иначе тянулась бы от своего начала до сегодняшнего дня.
+    func effectiveEnd(now: Date = Date()) -> Date {
+        max(start, state == .recording ? now : (end ?? start))
+    }
 
     var transcriptMD: URL { directory.appendingPathComponent("transcript.md") }
     var transcriptJSON: URL { directory.appendingPathComponent("transcript.json") }
@@ -28,6 +34,14 @@ struct Session: Identifiable, Equatable {
 
     func loadMetadata() -> SessionMetadata? {
         SessionMetadata.load(from: metadataURL)
+    }
+
+    /// Время последней реплики — конец прерванной записи, у которой его нет в session.json.
+    static func lastTranscriptTime(in directory: URL) -> Date? {
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent("transcript.json")) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode([TranscriptLine].self, from: data))?.map(\.time).max()
     }
 
     func audioFiles() -> [URL] {
@@ -222,6 +236,9 @@ final class SessionLibrary: ObservableObject {
                         source = SourceAppPicker.pick(metadata.frontmostApps.map { ($0.bundleID, $0.name) })
                     }
                 }
+
+                // Ни конца, ни чанков (или нет session.json) — остаётся только транскрипт.
+                if end == nil, id != recordingID { end = Session.lastTranscriptTime(in: dir) }
 
                 let hasTranscript = fm.fileExists(atPath: dir.appendingPathComponent("transcript.md").path)
                 let state: Session.State

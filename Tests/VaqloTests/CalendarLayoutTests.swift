@@ -155,3 +155,49 @@ private func rec(_ id: String, _ start: Date, _ end: Date, meeting: String? = ni
         #expect(SourceAppPicker.pick([]) == nil)
     }
 }
+
+@Suite struct InterruptedRecordingTests {
+    private func session(end: Date?, state: Session.State, directory: URL = URL(fileURLWithPath: "/nonexistent")) -> Session {
+        Session(id: "2026-06-18/110058", directory: directory, start: t(11, day: 18, month: 6), end: end, state: state)
+    }
+
+    @Test(arguments: [Session.State.done, .pending, .transcribing])
+    func withoutEndStaysOnItsOwnDay(state: Session.State) {
+        // Запись 18 июня оборвалась без конца; сегодня 21 декабря.
+        let s = session(end: nil, state: state)
+        let recording = CalendarRecording(s, now: t(14, 28, day: 21))
+        #expect(recording.end == s.start.addingTimeInterval(60))
+        #expect(s.duration == 0)  // и не добавляет часов в статистику
+
+        let data = CalendarData(events: { _ in [] }, meetingCounts: { _ in [:] }, recordings: [recording])
+        #expect(data.recordings(on: t(12, day: 21), calendar: cal).isEmpty)
+        #expect(data.recordings(on: t(12, day: 18, month: 6), calendar: cal).count == 1)
+    }
+
+    @Test func liveRecordingGrowsUntilNow() {
+        // Конец последнего чанка у идущей записи — ещё не её конец.
+        let now = t(11, 40, day: 18, month: 6)
+        #expect(CalendarRecording(session(end: nil, state: .recording), now: now).end == now)
+        #expect(CalendarRecording(session(end: t(11, 10, day: 18, month: 6), state: .recording), now: now).end == now)
+    }
+
+    @Test func finishedRecordingKeepsItsEnd() {
+        let end = t(11, 45, day: 18, month: 6)
+        #expect(CalendarRecording(session(end: end, state: .done), now: t(14, day: 21)).end == end)
+    }
+
+    @Test func endComesFromTheLastTranscriptLine() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(Session.lastTranscriptTime(in: dir) == nil)
+
+        let lines = [t(11, 20, day: 18, month: 6), t(11, 5, day: 18, month: 6)].map {
+            TranscriptLine(time: $0, source: "mic", label: "Я", app: nil, speaker: nil, text: "…")
+        }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        try encoder.encode(lines).write(to: dir.appendingPathComponent("transcript.json"))
+        #expect(Session.lastTranscriptTime(in: dir) == t(11, 20, day: 18, month: 6))
+    }
+}

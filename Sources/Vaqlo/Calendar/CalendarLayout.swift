@@ -44,7 +44,7 @@ struct CalendarRecording: Identifiable, Equatable {
     }
 
     init(_ session: Session, now: Date = Date()) {
-        self.init(id: session.id, start: session.start, end: session.end ?? now, state: session.state,
+        self.init(id: session.id, start: session.start, end: session.effectiveEnd(now: now), state: session.state,
                   meetingEventID: session.meetingEventID, meetingTitle: session.meetingTitle,
                   source: session.source)
     }

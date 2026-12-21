@@ -595,7 +595,7 @@ struct SessionDetailView: View {
         let pad: TimeInterval = 1800
         meetingCandidates = CalendarService.fetch(
             from: session.start.addingTimeInterval(-pad),
-            to: (session.end ?? Date()).addingTimeInterval(pad)
+            to: session.effectiveEnd().addingTimeInterval(pad)
         ).map {
             CalendarEvent(
                 id: $0.calendarItemIdentifier, title: ($0.title ?? "").trimmingCharacters(in: .whitespaces),
